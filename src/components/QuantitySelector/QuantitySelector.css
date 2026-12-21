@@ -1,0 +1,42 @@
+.quantity-selector {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border, #e5e4e7);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.quantity-selector__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  font-size: 1.1rem;
+  color: var(--text-h, #08060d);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.quantity-selector__button:hover:not(:disabled) {
+  background: var(--accent-bg, rgba(170, 59, 255, 0.1));
+}
+
+.quantity-selector__button:focus-visible {
+  outline: 2px solid var(--accent, #aa3bff);
+  outline-offset: -2px;
+}
+
+.quantity-selector__button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.quantity-selector__value {
+  min-width: 36px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--text-h, #08060d);
+}

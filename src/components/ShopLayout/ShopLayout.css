@@ -1,0 +1,11 @@
+.shop-layout__content {
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .shop-layout:has(> .cart-panel) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 296px;
+    align-items: start;
+  }
+}
