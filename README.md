@@ -11,8 +11,9 @@ Un solo proyecto **React + Node.js** (HTML, CSS y JavaScript) que integra:
 
 ## Ejecutar (Linux Mint)
 
-Necesitas **Node.js 20.19 o superior** (`node -v`). El de los repositorios de Mint suele ser antiguo:
-instala uno actual con [nvm](https://github.com/nvm-sh/nvm) (`nvm install --lts`).
+Necesitas **Node.js 22.12 o superior** (`node -v`); lo exige `@vercel/blob` 3, la versión sin
+vulnerabilidades conocidas. El de los repositorios de Mint suele ser antiguo: instala uno actual con
+[nvm](https://github.com/nvm-sh/nvm) (`nvm install 22` o `nvm install --lts`).
 
 ```bash
 cd relatos-de-papel
@@ -54,8 +55,8 @@ Login de la tienda ──► POST /api/login ──► servidor busca el correo 
 Menú «Panel» ──► ventana modal del área administrativa (misma sesión, mismo token, sin volver a pedir clave)
 ```
 
-- **Sesión única:** el token se guarda en `sessionStorage` y lo usan la tienda y el panel (`src/api/client.js`).
-  Si caduca, el servidor responde 401 y la tienda cierra la sesión.
+- **Sesión única:** el token (firmado, caduca a las 12 h) se guarda en `sessionStorage` y lo usan la tienda y
+  el panel (`src/api/client.js`). Si caduca, el servidor responde 401 y la tienda cierra la sesión.
 - **El panel respeta el rol:** el menú del panel y la API solo permiten los módulos del rol (tabla *Roles*).
 - **Rutas:** `/admin` abre el panel; `/admin/libros`, `/admin/pedidos`, `/admin/ventas`… lo abren en ese módulo.
 - **Al cerrar el panel** la tienda relee la base de datos y muestra al instante lo que se cambió.
@@ -84,8 +85,12 @@ relatos-de-papel/
 │   ├── seed.json         datos de ejemplo para npm run db:reset
 │   └── uploads/          portadas, fotos y adjuntos
 ├── server/
-│   ├── index.js          API REST (login compartido, tienda, administración) + sirve dist/
+│   ├── app.js            API REST (login compartido, tienda, administración)
+│   ├── storage.js        dónde vive data/: carpeta local o Vercel Blob
+│   ├── index.js          servidor local: app.js + sirve dist/
 │   └── mappers.js        traduce libros: esquema de la base de datos ↔ forma de la tienda
+├── api/servidor.js       función de Vercel (usa server/app.js)
+├── vercel.json           build de Vite + reescrituras /api y /uploads
 ├── scripts/              dev.js (Node + Vite) y reset-db.js
 ├── src/
 │   ├── api/client.js     cliente HTTP y token compartidos
@@ -100,9 +105,49 @@ relatos-de-papel/
 └── vite.config.js        proxy /api y /uploads → servidor Node en desarrollo
 ```
 
-## Despliegue
+## Despliegue en Vercel
 
-La aplicación necesita un servidor Node que escriba en `data/`, así que **ya no sirve un hosting solo
-estático** como Vercel (por eso se quitó `vercel.json`). Opciones: un VPS con `npm run serve` detrás de
-nginx/Caddy con HTTPS, o Render/Railway con un disco persistente montado en `data/`. Si el volumen crece,
-sustituye `db.json` por MySQL/PostgreSQL: toda la lógica de datos está en `server/index.js`.
+En Vercel el disco de las funciones no guarda cambios, así que allí la carpeta `data/` vive en un
+**almacén privado de Vercel Blob** con la misma estructura (`data/db.json` y `data/uploads/…`).
+El código lo detecta solo (`server/storage.js`); en tu PC sigue usando la carpeta `data/`.
+
+1. **Sube el proyecto a GitHub** (la carpeta `relatos-de-papel`, con `vercel.json`).
+2. En [vercel.com](https://vercel.com) → **Add New… → Project** → importa el repositorio.
+   - Si `relatos-de-papel` no está en la raíz del repositorio, pon esa carpeta en **Root Directory**.
+   - Framework: **Vite** (lo toma de `vercel.json`). No cambies los comandos de build.
+3. **Crea la base de datos:** en el proyecto → **Storage → Create → Blob** → elige acceso **Private**
+   → conéctalo al proyecto (entornos *Production* y *Preview*). Vercel añade solo las variables
+   (`BLOB_STORE_ID`, o `BLOB_READ_WRITE_TOKEN` si marcas esa opción).
+4. *(Recomendado)* **Settings → Environment Variables** → `SESSION_SECRET` = una cadena larga al azar
+   (`openssl rand -hex 32`). Si no la pones, se genera una y se guarda dentro de la base de datos.
+5. **Deployments → Redeploy** (hace falta volver a desplegar después de conectar el almacén).
+
+En la primera petición, el servidor copia `data/seed.json` al almacén: la tienda arranca con los
+500 libros y las cuentas de prueba. Para volver a empezar, borra `data/db.json` en **Storage → tu Blob
+store → Browser** y recarga la página.
+
+También puedes desplegar desde la terminal: `npx vercel` (vista previa) y `npx vercel --prod`.
+
+**Cómo queda montado en Vercel**
+
+| Ruta | Quién la atiende |
+|---|---|
+| `/`, `/home`, `/books/…`, `/admin`… | `dist/` (Vite), con vuelta a `index.html` para React Router |
+| `/api/…` y `/uploads/…` | la función `api/servidor.js` (reescritura en `vercel.json`), que usa `server/app.js` |
+
+**Límites a tener en cuenta**
+
+- Si despliegas **sin conectar el Blob store**, la tienda funciona pero guarda en `/tmp`:
+  los cambios se pierden cuando Vercel recicla la función. Sirve solo para enseñar la interfaz.
+- Las portadas y adjuntos subidos desde el panel tienen un máximo de **3 MB** en Vercel
+  (el cuerpo de una petición no puede pasar de 4,5 MB).
+- Toda la base de datos es un único JSON: si dos personas guardan a la vez en el mismo segundo,
+  gana la última escritura. Para un proyecto de clase y una demo es suficiente; para una tienda real,
+  cambia `server/storage.js` por una base de datos (PostgreSQL, MySQL…).
+- Cada petición a la API lee el almacén (si nada cambió, la respuesta es mínima). Revisa el uso de
+  Blob en el panel de Vercel si el plan es Hobby.
+
+## Otras opciones de despliegue
+
+Cualquier servidor con Node 22.12+: `npm install && npm run serve` (detrás de nginx o Caddy con HTTPS).
+Ahí se usa la carpeta `data/` directamente.

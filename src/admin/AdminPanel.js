@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { html, api, csv, money, norm, go, useRoute, NavLink, useTheme, useCollection, useAuth, useToast, usePanel,
   AuthCtx, PanelCtx, SaleCtx, ToastProvider, SaleProvider, ThemeToggle, Modal, Confirm, Form, Bar, Head, Tag } from './core.js';
 import { NAV, TILES, MODS, Picker } from './modulos.js';
+import { setToken } from '../api/client.js'; // al cambiar la clave, el servidor emite un token nuevo
 import './admin.css';
 
 /* ───────── Módulo CRUD genérico: tabla + formulario lateral + ventanas ───────── */
@@ -93,7 +94,7 @@ function CambiarClave() {
     e.preventDefault();
     if (a.length < 8) return setErr('Usa al menos 8 caracteres');
     if (a !== b) return setErr('Las claves no coinciden');
-    try { await api('/clave', { method: 'POST', body: { nueva: a } }); await onUserChange(); toast('Clave actualizada'); } catch (x) { setErr(x.message); }
+    try { const r = await api('/clave', { method: 'POST', body: { nueva: a } }); setToken(r.token); await onUserChange(); toast('Clave actualizada'); } catch (x) { setErr(x.message); }
   };
   return html`<${Modal} title="Crea tu clave personal" sub="Tu clave temporal debe cambiarse antes de usar el panel." onClose=${close}>
     <form className="grid" onSubmit=${enviar}><div className="fld"><label htmlFor="n1">Nueva clave</label><input id="n1" type="password" autoComplete="new-password" value=${a} onChange=${e => setA(e.target.value)}/></div>

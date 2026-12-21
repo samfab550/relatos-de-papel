@@ -13,11 +13,12 @@
     "db:reset": "node scripts/reset-db.js"
   },
   "dependencies": {
+    "@vercel/blob": "^3.0.1",
+    "htm": "^3.1.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-icons": "^5.7.0",
-    "react-router": "^7.18.7",
-    "htm": "^3.1.1"
+    "react-router": "^7.18.7"
   },
   "devDependencies": {
     "@types/react": "^19.3.0",
@@ -28,6 +29,6 @@
   },
   "description": "Relatos de Papel: tienda en línea + área administrativa (React + Node) con una sola base de datos en data/",
   "engines": {
-    "node": ">=20.19"
+    "node": ">=22.12"
   }
 }

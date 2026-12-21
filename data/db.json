@@ -21591,5 +21591,8 @@
     }
   ],
   "ventas": [],
-  "auditoria": []
+  "auditoria": [],
+  "config": {
+    "secreto": "af55ff9534284f3b3518078448973534bba8af938f0cc0272f8787fe2011b94b"
+  }
 }
